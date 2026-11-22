@@ -269,7 +269,7 @@ def main():
                 max_temp = temp if max_temp is None else max(max_temp, temp)
             warning = temp is not None and temp >= WARN_TEMP
             critical = temp is not None and temp >= CRITICAL_TEMP
-            should_show = args.always_on or display_should_be_on() or warning
+            should_show = True  # External OLED stays on at all hours
             if not should_show:
                 if display_enabled:
                     device.hide()
