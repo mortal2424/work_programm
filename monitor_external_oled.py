@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Standalone external OLED 0.96 monitor for Raspberry Pi Ubuntu (SSD1306 128x64)."""
 import logging
+import argparse
 import os
 import shutil
 import socket
@@ -237,10 +238,14 @@ def display_should_be_on():
 
 
 def main():
+    parser = argparse.ArgumentParser(description="External OLED monitor")
+    parser.add_argument("--always-on", action="store_true", help="Ignore 22:00-07:00 display-off schedule")
+    args = parser.parse_args()
     serial = i2c(port=I2C_PORT, address=I2C_ADDRESS)
     device = ssd1306(serial, width=WIDTH, height=HEIGHT)
     # Match the diagnostic script: explicitly wake the external display.
     device.show()
+    logging.info("OLED initialized; always-on=%s; local time=%s", args.always_on, datetime.now().isoformat(timespec="seconds"))
     cpu_history = deque(maxlen=126)
     temp_history = deque(maxlen=126)
     psutil.cpu_percent(interval=None)
@@ -264,7 +269,7 @@ def main():
                 max_temp = temp if max_temp is None else max(max_temp, temp)
             warning = temp is not None and temp >= WARN_TEMP
             critical = temp is not None and temp >= CRITICAL_TEMP
-            should_show = display_should_be_on() or warning
+            should_show = args.always_on or display_should_be_on() or warning
             if not should_show:
                 if display_enabled:
                     device.hide()
